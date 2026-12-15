@@ -498,7 +498,7 @@ const TEST_MODE = true;
     const u = String((url && url.url) || url || ''), m = String((opts && opts.method) || (url && url.method) || 'GET').toUpperCase();
     if(/api\.emailjs\.com\/api/.test(u)) return Promise.reject(new Error('Emails are turned off in the test copy — nothing was sent.'));
     if(/cloudfunctions\.net/.test(u)) return Promise.reject(new Error('QuickBooks is turned off in the test copy.'));
-    if(/firestore\.googleapis\.com/.test(u) && m !== 'GET') return Promise.resolve(new Response('{}', {status:200, headers:{'Content-Type':'application/json'}}));
+    if(/firestore\.googleapis\.com\/v1\/projects\//.test(u) && (m === 'PATCH' || m === 'DELETE')) return Promise.resolve(new Response('{}', {status:200, headers:{'Content-Type':'application/json'}}));
     return realFetch(url, opts);
   };
 })();
