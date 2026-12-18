@@ -754,6 +754,40 @@ body.ui .pc-total-card tr[data-pc-goto]:not([data-pc-goto=""]){cursor:pointer;} 
 body.ui .pc-grand b{font:600 22px var(--font);}
 body.ui .pc-line,body.ui .pc-in{border-radius:var(--radius);}
 body.ui .pc-sec .sn-box{margin:0;background:none;padding:0;}
+/* calculator item tables (Dec 18 2026): one thin row per item, tap to edit */
+body.ui .pc-tbl{--cols:minmax(0,1fr) 120px;margin:0 0 var(--sp-3);border-top:1px solid var(--line);}
+body.ui .pc-tbl-mat{--cols:minmax(0,1fr) 92px 104px 112px;}
+body.ui .pc-tbl-3{--cols:minmax(0,1fr) 150px 112px;}
+body.ui .pc-th,body.ui .pc-tr{display:grid;grid-template-columns:var(--cols);gap:var(--sp-3);align-items:center;padding:0 var(--sp-2);}
+body.ui .pc-th{min-height:36px;font-size:var(--f-small);font-weight:500;color:var(--muted);border-bottom:1px solid var(--line);}
+body.ui .pc-th span:not(:first-child),body.ui .pc-td-n{text-align:right;}
+body.ui .pc-tr{min-height:52px;padding-top:var(--sp-2);padding-bottom:var(--sp-2);border-bottom:1px solid var(--line);cursor:pointer;font-size:var(--f-body);color:var(--ink);}
+body.ui .pc-tr:hover{background:var(--soft);}
+body.ui .pc-tr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;}
+body.ui .pc-tr-need{background:var(--note);box-shadow:inset 3px 0 0 var(--amber-line);}
+body.ui .pc-tr-need:hover{background:var(--amber-bg);}
+body.ui .pc-td-name{font-weight:500;min-width:0;overflow-wrap:anywhere;}
+body.ui .pc-td-note{font-weight:400;color:var(--muted);}
+body.ui .pc-td-tot{font-weight:600;}
+body.ui .pc-td-miss{color:var(--amber);font-weight:500;}
+body.ui .pc-skico{display:inline-flex;vertical-align:-3px;margin-left:6px;width:16px;height:16px;color:var(--faint);}
+body.ui .pc-skico svg{width:16px;height:16px;}
+body.ui .pc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--edge);margin-right:6px;vertical-align:2px;}
+body.ui .pc-dot.old{background:var(--amber-line);}
+body.ui .pc-tempty{padding:var(--sp-4) var(--sp-2);color:var(--muted);border-bottom:1px solid var(--line);}
+body.ui .pc-tr-open{padding:var(--sp-3);background:var(--soft);border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--brown);}
+body.ui .pc-tr-open .pc-line,body.ui .pc-tr-open .pc-rent{border:0;padding:0;margin:0;background:none;}
+body.ui .pc-tr-open > .pc-row{margin:0;}
+body.ui .pc-edit-foot{display:flex;gap:var(--sp-2);align-items:center;margin-top:var(--sp-3);}
+body.ui .pc-edit-foot .btn{min-height:44px;min-width:88px;}
+body.ui .pc-edit-foot .btn.pc-x:not(.paper *){margin-left:auto;color:var(--warn);border-color:transparent;background:none;} body.ui .pc-edit-foot .btn.pc-x:not(.paper *):hover{background:var(--warn-bg);}
+body.ui .pc-tfoot{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;padding:var(--sp-3) var(--sp-2) 0 0;}
+body.ui .pc-tfoot .doc-more{margin-left:0;}
+body.ui .pc-more .doc-menu{right:auto;left:0;}
+body.ui .pc-tfoot-mk{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+body.ui .pc-tfoot-mk .pc-in{width:72px;text-align:right;}
+body.ui .pc-tfoot-base{font-size:var(--f-small);color:var(--muted);}
+@media (max-width:600px){ body.ui .pc-tbl-mat{--cols:minmax(0,1fr) 64px 76px 84px;} body.ui .pc-tbl-3{--cols:minmax(0,1fr) 96px 84px;} body.ui .pc-th,body.ui .pc-tr{gap:var(--sp-2);padding-left:var(--sp-1);padding-right:var(--sp-1);} body.ui .pc-tr{font-size:13px;} }
 /* client page */
 body.ui .pj2{border-radius:var(--radius);box-shadow:none;}
 body.ui .pj2 .pname{font:600 var(--f-section) var(--font);}
@@ -777,7 +811,7 @@ themeApply(); try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore-compat.js"></script>
 <script>
 /* Auto-update: if this device is showing an old saved copy, grab the newest one automatically. */
-const APP_VERSION = 'v2026.12.17-j-TEST';
+const APP_VERSION = 'v2026.12.18-a-TEST';
 (function(){
   try{
     if(!/^https?:/i.test(location.protocol)) return;
@@ -10512,13 +10546,18 @@ function pcSketchAdded(f, pb){
       rows.push({ iid:it.id, mid:it.mid, qty:q, name: mm ? mm.name+(mm.size?' — '+mm.size:'') : 'Item', where, on: ln ? (parseFloat(ln.qty)||0) : 0, unitType: ln ? ln.unitType : 'each' }); }); });
   return rows;
 }
+/* the sketch buttons live in the Materials section's More menu (Dec 18 2026) */
+function pcSketchMenuHTML(f, pb){
+  const log = pb.sketchLog || [], last = log[log.length-1], rows = pcSketchAdded(f, pb);
+  const when = last ? new Date(last.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+  return (last ? `<button type="button" class="btn ghost" data-pricing-action="pc-sketch-undo">Undo the last ${last.kind==='takeoff'?'fix':'add from the sketch'} (${esc(when)}, ${last.lines.length} item${last.lines.length===1?'':'s'})</button>` : '')
+    + (rows.length ? `<button type="button" class="btn ghost" data-pricing-action="pc-sketch-fix">Fix amounts the sketch added</button>` : '');
+}
 function pcSketchToolsHTML(f, pb){
   const log = pb.sketchLog || [], last = log[log.length-1], rows = pcSketchAdded(f, pb);
-  if(!last && !rows.length) return '';
+  if(!STATE.pcSketchFix || !rows.length) return '';
   const when = last ? new Date(last.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
   let h = `<div class="pc-skt">`;
-  if(last) h += `<button type="button" class="btn ghost small" data-pricing-action="pc-sketch-undo">↶ Undo the last ${last.kind==='takeoff'?'fix':'add from the sketch'} (${esc(when)}, ${last.lines.length} item${last.lines.length===1?'':'s'})</button> `;
-  if(rows.length) h += `<button type="button" class="btn ghost small" data-pricing-action="pc-sketch-fix">📐 Fix amounts the sketch added</button>`;
   if(STATE.pcSketchFix && rows.length){
     h += `<div class="pc-skt-box"><b>What the sketch put on this calculator</b>
       <p class="pc-help" style="margin:4px 0 8px;">Tick the ones that were added twice by mistake. Tapping the button takes exactly that amount back off. Untick anything you wanted added. You can undo this too.</p>
@@ -10758,7 +10797,6 @@ function pcMaterialLineHTML(line){
       <div class="pc-line-name">${nm ? esc(nm)+(line.note ? ' <span class="subtle" style="font-weight:500;">— '+esc(line.note)+'</span>' : '') : '<span class="subtle" style="font-weight:500;">Pick an item below</span>'}${line.src==='sketch' ? ' <span class="pc-tag">📐 from sketch</span>' : ''}</div>
       ${nm ? `<button type="button" class="btn ghost small" data-copy="${esc(nm)}">📋 Copy name</button>` : ''}
       ${nm && !editing ? `<button type="button" class="btn ghost small" data-pricing-action="pc-edit-line" data-line="${line.id}">Change item</button>` : ''}
-      <button type="button" class="btn ghost small pc-x" data-pricing-action="remove-material-line" data-line="${line.id}" title="Remove this line" aria-label="Remove">✕</button>
     </div>
     ${(mm && mm.askSize) ? `<input type="text" class="pc-in" data-pricing-action="set-line-note" data-line="${line.id}" value="${esc(line.note||'')}" placeholder="Size / details — e.g. 36&quot; x 30&quot; white shaker, or 10 LF base + uppers" style="width:100%;margin:6px 0 2px;">` : ''}
     ${editing ? `<div class="pc-pick">
@@ -10788,7 +10826,7 @@ function pcRentalLineHTML(l){
   const inp = (act, v, ph, extra)=>`<input type="number" step="0.01" min="0" inputmode="decimal" class="pc-in" data-pricing-action="${act}" data-line="${l.id}" value="${v ?? ''}" placeholder="${ph}" ${extra||''}>`;
   return `<div class="pc-rent">
     <div class="pc-row" style="gap:8px;"><input type="text" class="pc-in" data-pricing-action="set-rental-name" data-line="${l.id}" value="${esc(l.name||'')}" placeholder="What are you renting? (e.g. Scissor lift)" style="flex:1;min-width:180px;font-weight:600;">
-      <button type="button" class="btn ghost small pc-x" data-pricing-action="remove-rental-line" data-line="${l.id}" title="Remove" aria-label="Remove">✕</button></div>
+</div>
     <div class="pc-rent-rates">
       <label>Per day ($)${inp('set-rental-day', l.rateDay, '—')}</label>
       <label>Per week ($)${inp('set-rental-week', l.rateWeek, '—')}</label>
@@ -10814,7 +10852,6 @@ function pcPartyLineHTML(line, list, kind){
       ${list.map(v=>`<option value="${v.id}" ${line.vendorId===v.id?'selected':''}>${esc(v.name)}${v.company?' — '+esc(v.company):''}</option>`).join('')}
     </select>
     <input type="number" step="0.01" class="pc-in" data-pricing-action="set-${kind==='sub'?'sub':'vendor'}-price" data-line="${line.id}" value="${line.price||''}" placeholder="What they charge ($)" style="flex:1;min-width:130px;">
-    <button type="button" class="btn ghost small pc-x" data-pricing-action="remove-${kind==='sub'?'sub':'vendor'}-line" data-line="${line.id}" title="Remove" aria-label="Remove">✕</button>
   </div>`;
 }
 /* ---- saved prices per square foot (or per LF / each): type the size, the saved price fills in, one tap adds it as a flat-fee labor job ---- */
@@ -10860,8 +10897,52 @@ function pcFlatLineHTML(line, kind, ph){
   return `<div class="pc-row">
     <input type="text" class="pc-in" data-pricing-action="set-${kind}-name" data-line="${line.id}" value="${esc(line.name||'')}" placeholder="${ph}" style="flex:2;min-width:180px;">
     <input type="number" step="0.01" class="pc-in" data-pricing-action="set-${kind}-price" data-line="${line.id}" value="${line.price||''}" placeholder="Flat price ($)" style="flex:1;min-width:120px;">
-    <button type="button" class="btn ghost small pc-x" data-pricing-action="remove-${kind}-line" data-line="${line.id}" title="Remove" aria-label="Remove">✕</button>
   </div>`;
+}
+/* ---- item tables (Dec 18 2026): every list is a compact table; tap a row to edit it, only one row open at a time.
+   Looks only: the open row is the same editor as before, and the math is unchanged. ---- */
+function pcRowHTML(id, cells, need){ return `<div class="pc-tr${need?' pc-tr-need':''}" role="button" tabindex="0" data-pc-open="${esc(id)}" title="Tap to edit">${cells}</div>`; }
+function pcOpenRowHTML(id, inner, removeAction){
+  return `<div class="pc-tr-open" data-pc-row="${esc(id)}">${inner}<div class="pc-edit-foot"><button type="button" class="btn small" data-pc-done="1">Done</button><button type="button" class="btn ghost small pc-x" data-pricing-action="${removeAction}" data-line="${esc(id)}">Remove</button></div></div>`;
+}
+function pcTableHTML(kind, head, lines, rowFn, editFn, removeAction, empty, foot){
+  return `<div class="pc-tbl pc-tbl-${kind}">
+    <div class="pc-th">${head.map(h=>`<span>${h}</span>`).join('')}</div>
+    ${lines.map(l=> STATE.pcOpenRow===l.id ? pcOpenRowHTML(l.id, editFn(l), removeAction) : rowFn(l)).join('') || `<div class="pc-tempty">${empty}</div>`}
+    <div class="pc-tfoot">${foot}</div></div>`;
+}
+const pcQtyTxt = n => (Math.round(n*100)/100).toLocaleString('en-US');
+const PC_UNIT_WORD = { SF:'sq ft', LF:'lin ft' };
+function pcMatRowHTML(line){
+  const mm = DB.materials.find(x=>x.id===line.materialId);
+  const nm = mm ? (mm.name + (mm.size?' '+mm.size:'')) : (line.customName||'');
+  const pr = parseFloat(line.unitPrice)||0, q = parseFloat(line.qty)||0, ut = line.unitType||'each';
+  let dot = '';
+  if(line.autoPrice && line.priceFrom && pr > 0){
+    const d = priceAgeDays(line.priceFrom.at), old = d!=null && d > PRICE_OLD_DAYS, when = line.priceFrom.at ? fmtDate(String(line.priceFrom.at).slice(0,10)) : '';
+    dot = `<span class="pc-dot${old?' old':''}" title="${old ? 'Price from '+esc(when)+' ('+d+' days ago): check this price' : 'Your price from '+esc(when)}"><span class="sr">${old ? 'Old price, check it' : 'Remembered price'}</span></span>`;
+  }
+  const need = !nm || !(pr > 0) || !(q > 0);
+  return pcRowHTML(line.id, `<span class="pc-td-name">${nm ? esc(nm) : '<span class="pc-td-miss">Pick an item</span>'}${line.note ? ' <span class="pc-td-note">'+esc(line.note)+'</span>' : ''}${line.src==='sketch' ? `<span class="pc-skico" title="from sketch">${ICONS.sketch}<span class="sr">from sketch</span></span>` : ''}</span>
+    <span class="pc-td-n">${q ? pcQtyTxt(q)+(PC_UNIT_WORD[ut] ? ' '+PC_UNIT_WORD[ut] : '') : '<span class="pc-td-miss">—</span>'}</span>
+    <span class="pc-td-n">${dot}${pr > 0 ? money(pr) : '<span class="pc-td-miss">—</span>'}</span>
+    <span class="pc-td-n pc-td-tot" id="pc-line-total-${line.id}">${money(pr*q)}</span>`, need);
+}
+function pcPartyRowHTML(line, list, kind){
+  const v = list.find(x=>x.id===line.vendorId) || (DB.vendors||[]).find(x=>x.id===line.vendorId), pr = parseFloat(line.price)||0;
+  return pcRowHTML(line.id, `<span class="pc-td-name">${v ? esc(v.name)+(v.company ? ' <span class="pc-td-note">'+esc(v.company)+'</span>' : '') : `<span class="pc-td-miss">Pick a ${kind==='sub'?'subcontractor':'vendor'}</span>`}</span>
+    <span class="pc-td-n pc-td-tot">${pr > 0 ? money(pr) : '<span class="pc-td-miss">—</span>'}</span>`, !v || !(pr > 0));
+}
+function pcFlatRowHTML(line, miss){
+  const pr = parseFloat(line.price)||0, nm = String(line.name||'').trim();
+  return pcRowHTML(line.id, `<span class="pc-td-name">${nm ? esc(nm) : `<span class="pc-td-miss">${miss}</span>`}</span>
+    <span class="pc-td-n pc-td-tot">${pr > 0 ? money(pr) : '<span class="pc-td-miss">—</span>'}</span>`, !nm || !(pr > 0));
+}
+function pcRentRowHTML(l){
+  const u = RENT_UNITS[l.unit] ? l.unit : 'month', n = parseFloat(l.count)||0, q = parseFloat(l.qty)||1, tot = rentLineTotal(l), nm = String(l.name||'').trim();
+  return pcRowHTML(l.id, `<span class="pc-td-name">${nm ? esc(nm) : '<span class="pc-td-miss">What are you renting?</span>'}</span>
+    <span class="pc-td-n">${n ? pcQtyTxt(n)+' '+(n===1 ? RENT_UNITS[u].one : RENT_UNITS[u].many)+(q!==1 ? ' × '+pcQtyTxt(q) : '') : '<span class="pc-td-miss">—</span>'}</span>
+    <span class="pc-td-n pc-td-tot">${money(tot)}</span>`, !nm || !(tot > 0));
 }
 function pcEditorHTML(f, pb, totals, subVendors, pureVendors){
   const ml = pb.materialLines||[], lf = pb.laborFlatLines||[], sl = pb.subLines||[], vl = pb.vendorLines||[], fl = pb.finishLines||[];
@@ -10869,16 +10950,14 @@ function pcEditorHTML(f, pb, totals, subVendors, pureVendors){
   const mk = (action, v, label)=> `<label class="pc-mini">${label} <input type="number" class="pc-in" data-pricing-action="${action}" value="${v||0}" placeholder="0"> %</label>`;
 
   const materials = `
-    <div class="pc-row" style="justify-content:space-between;"><p class="pc-help" style="margin:0;">Pick each item, then its price and how many.</p>${mk('set-materials-markup', pb.materialsMarkupPct, 'Markup')}</div>
     ${pcSketchToolsHTML(f, pb)}
     ${(()=>{ let n = 0; ml.forEach(l=>{ if(l.materialId && !String(l.unitPrice||'').trim() && applyRememberedPrice(l, STATE.pricingCalcOnsiteId)) n++; }); if(n) setTimeout(()=>{ try{ schedulePricingAutosave(); }catch(e){} }, 0); return ''; })()}
-    ${ml.map(pcMaterialLineHTML).join('') || `<p class="pc-help">No materials added yet.</p>`}
-    <div class="pc-add">
+    ${pcTableHTML('mat', ['Item','Qty','Unit price','Total'], ml, pcMatRowHTML, pcMaterialLineHTML, 'remove-material-line', 'No materials added yet.', `
       <button class="btn ghost small" data-pricing-action="add-material-line">+ Add material</button>
-      <button class="btn ghost small" data-pricing-action="add-new-material">+ New material</button>
-      <button class="btn ghost small" data-action="go-to-materials-page">Materials catalog</button>
-    </div>
-    <div class="pc-foot"><span>Materials <span id="pc-materials-base">${money(totals.materialsBase)}</span> + markup</span><span>With markup: <b id="pc-materials-markup">${money(totals.materialsWithMarkup)}</b></span></div>`;
+      <button class="btn ghost small" data-action="go-to-materials-page">Catalog</button>
+      <details class="doc-more pc-more"><summary class="btn ghost small">More</summary><div class="doc-menu">
+        <button type="button" class="btn ghost" data-pricing-action="add-new-material">+ New material</button>${pcSketchMenuHTML(f, pb)}</div></details>
+      <span class="pc-tfoot-mk">${mk('set-materials-markup', pb.materialsMarkupPct, 'Markup')}<span class="pc-tfoot-base">before markup <span id="pc-materials-base">${money(totals.materialsBase)}</span></span></span>`)}`;
 
   const labor = `
     <div class="hl-switch ${hourlyOf(f)?'on':''}">
@@ -10896,31 +10975,26 @@ function pcEditorHTML(f, pb, totals, subVendors, pureVendors){
     ${unitPricesHTML(pb)}
     <div class="pc-sub">Flat-fee jobs</div>
     <p class="pc-help">Some labor is one flat price instead of hours (for example: Baseboard install — $1,200, Door install — $450).</p>
-    ${lf.map(l=>pcFlatLineHTML(l, 'laborflat', 'What job? (e.g. Baseboard install, Door install)')).join('') || `<p class="pc-help">No flat-fee labor jobs added yet.</p>`}
-    <div class="pc-add"><button class="btn ghost small" data-pricing-action="add-laborflat-line">+ Add Flat-Fee Labor Job</button></div>
+    ${pcTableHTML('2', ['Job','Price'], lf, l=>pcFlatRowHTML(l, 'What job?'), l=>pcFlatLineHTML(l, 'laborflat', 'What job? (e.g. Baseboard install, Door install)'), 'remove-laborflat-line', 'No flat-fee labor jobs added yet.', `<button class="btn ghost small" data-pricing-action="add-laborflat-line">+ Add Flat-Fee Labor Job</button>`)}
     <div class="pc-foot"><span>Hourly + flat-fee jobs (<span id="pc-laborflat-total">${money(totals.laborFlatTotal)}</span> flat)</span><span>All labor: <b id="pc-labor-all">${money(totals.laborTotal)}</b></span></div>`;
 
   const subs = `
     <div class="pc-row" style="justify-content:space-between;"><p class="pc-help" style="margin:0;">Who's doing part of the job, and what they charge us.</p>${mk('set-subs-markup', pb.subsMarkupPct, 'Markup')}</div>
-    ${sl.map(l=>pcPartyLineHTML(l, subVendors, 'sub')).join('') || `<p class="pc-help">No subcontractors added yet.</p>`}
+    ${pcTableHTML('2', ['Subcontractor','What they charge'], sl, l=>pcPartyRowHTML(l, subVendors, 'sub'), l=>pcPartyLineHTML(l, subVendors, 'sub'), 'remove-sub-line', 'No subcontractors added yet.', `<button class="btn ghost small" data-pricing-action="add-sub-line">+ Add Subcontractor</button>`)}
     ${qtPanelHTML(f)}
-    <div class="pc-add"><button class="btn ghost small" data-pricing-action="add-sub-line">+ Add Subcontractor</button></div>
     <div class="pc-foot"><span>Subs <span id="pc-subs-base">${money(totals.subsBase)}</span> + markup</span><span>With markup: <b id="pc-subs-markup">${money(totals.subsWithMarkup)}</b></span></div>`;
 
   const vendors = `
     <div class="pc-row" style="justify-content:space-between;"><p class="pc-help" style="margin:0;">Suppliers and services we pay (dumpster, rentals, deliveries…).</p>${mk('set-vendors-markup', pb.vendorsMarkupPct, 'Markup')}</div>
-    ${vl.map(l=>pcPartyLineHTML(l, pureVendors, 'vendor')).join('') || `<p class="pc-help">No vendors added yet.</p>`}
-    <div class="pc-add"><button class="btn ghost small" data-pricing-action="add-vendor-line">+ Add Vendor</button></div>
+    ${pcTableHTML('2', ['Vendor','What they charge'], vl, l=>pcPartyRowHTML(l, pureVendors, 'vendor'), l=>pcPartyLineHTML(l, pureVendors, 'vendor'), 'remove-vendor-line', 'No vendors added yet.', `<button class="btn ghost small" data-pricing-action="add-vendor-line">+ Add Vendor</button>`)}
     <div class="pc-foot"><span>Vendors <span id="pc-vendors-base">${money(totals.vendorsBase)}</span> + markup</span><span>With markup: <b id="pc-vendors-markup">${money(totals.vendorsWithMarkup)}</b></span></div>`;
 
   const rl = pb.rentalLines||[], presets = rentalPresets();
   const rentals = `
     <div class="pc-row" style="justify-content:space-between;"><p class="pc-help" style="margin:0;">Equipment you rent for this job (scissor lift, dumpster, generator…). Type the day / week / month prices, then how long you need it.</p>${mk('set-rentals-markup', pb.rentalsMarkupPct, 'Markup')}</div>
-    ${rl.map(pcRentalLineHTML).join('') || `<p class="pc-help">No rentals added yet.</p>`}
-    <div class="pc-add">
+    ${pcTableHTML('3', ['Rental','How long','Total'], rl, pcRentRowHTML, pcRentalLineHTML, 'remove-rental-line', 'No rentals added yet.', `
       ${presets.length ? `<select class="pc-in" data-pricing-action="add-saved-rental" style="width:auto;min-width:200px;"><option value="">+ Add from my rentals list…</option>${presets.map(m=>`<option value="${m.id}">${esc(m.name)}${m.rateMonth?' — '+money(parseFloat(m.rateMonth))+'/mo':m.rateWeek?' — '+money(parseFloat(m.rateWeek))+'/wk':''}</option>`).join('')}</select>` : ''}
-      <button class="btn ghost small" data-pricing-action="add-rental-line">+ Add New Rental</button>
-    </div>
+      <button class="btn ghost small" data-pricing-action="add-rental-line">+ Add New Rental</button>`)}
     <div class="pc-foot"><span>Rentals <span id="pc-rentals-base">${money(totals.rentalsBase)}</span> + markup</span><span>With markup: <b id="pc-rentals-markup">${money(totals.rentalsWithMarkup)}</b></span></div>`;
 
   const permit = `
@@ -10938,8 +11012,7 @@ function pcEditorHTML(f, pb, totals, subVendors, pureVendors){
 
   const finishes = `
     <p class="pc-help">Finishing work is usually one total price, not by the hour (for example: Tile — $3,500, Paint — $1,800).</p>
-    ${fl.map(l=>pcFlatLineHTML(l, 'finish', 'What finish? (e.g. Tile, Paint, Flooring)')).join('') || `<p class="pc-help">No finishes added yet.</p>`}
-    <div class="pc-add"><button class="btn ghost small" data-pricing-action="add-finish-line">+ Add Finish</button></div>
+    ${pcTableHTML('2', ['Finish','Price'], fl, l=>pcFlatRowHTML(l, 'What finish?'), l=>pcFlatLineHTML(l, 'finish', 'What finish? (e.g. Tile, Paint, Flooring)'), 'remove-finish-line', 'No finishes added yet.', `<button class="btn ghost small" data-pricing-action="add-finish-line">+ Add Finish</button>`)}
     <div class="pc-foot"><span>Finishes total</span><b id="pc-finishes-total">${money(totals.finishesTotal)}</b></div>
     <div class="banner-note" style="margin-top:8px;">${FINISHES_NOTE}</div>`;
 
@@ -11376,7 +11449,7 @@ function openMatPicker(lineId, target, onPick, startQ){
     const ff = DB.onsite.find(x=>x.id===STATE.pricingCalcOnsiteId);
     const cur = ff && ff.pricingBreakdown && ((isMeasure ? ff.pricingBreakdown.measureLines : ff.pricingBreakdown.materialLines)||[]).find(l=>l.id===lineId);
     if(!cur){ try{ showToast('Could not find that line — please add it again.'); }catch(e){} close(); return; }
-    cur.materialId = p.dataset.mppick; STATE.pcEditLine = null;
+    cur.materialId = p.dataset.mppick; STATE.pcEditLine = null; if(!isMeasure) STATE.pcOpenRow = lineId;
     const pm = DB.materials.find(x=>x.id===cur.materialId);
     cur.unitType = guessUnitType(pm); if(cur.customName!==undefined) delete cur.customName;
     const filled = applyRememberedPrice(cur, STATE.pricingCalcOnsiteId);
@@ -14424,6 +14497,26 @@ Office@gsbconstructions.com`);
   document.querySelectorAll('details[data-pcsec]').forEach(d=>d.addEventListener('toggle', ()=>{ (STATE.pcSecOpen || (STATE.pcSecOpen = {}))[d.dataset.pcsec] = d.open; }));
   document.querySelectorAll('[data-pc-goto]').forEach(r=>{ if(!r.dataset.pcGoto) return; r.addEventListener('click', ()=>{ const d = document.querySelector('.pc-sec[data-pcsec="'+r.dataset.pcGoto+'"]'); if(!d) return; d.open = true; (STATE.pcSecOpen = STATE.pcSecOpen || {})[r.dataset.pcGoto] = true; d.scrollIntoView({block:'start'}); }); });
   document.querySelectorAll('[data-pc-jump]').forEach(a=>a.addEventListener('click', ()=>{ const t = document.getElementById('pc-side'); if(t) t.scrollIntoView({behavior:'smooth', block:'start'}); }));
+  // item tables: tap a row to open it, Done / tapping another row closes it, Enter moves to the next field (closes on the last one)
+  const pcFocusOpen = ()=>{ const box = document.querySelector('.pc-tr-open'); if(!box) return;
+    try{ box.scrollIntoView({block:'nearest'}); }catch(e){}
+    if(box.querySelector('.pc-pick')) return;   // no item picked yet: leave the item search for Sam to tap
+    const first = box.querySelector('[data-pricing-action="set-material-price"]') || box.querySelector('input:not([type=search]):not([type=checkbox]), select');
+    if(first) try{ first.focus({preventScroll:true}); }catch(e){} };
+  const pcSetOpen = (id)=>{ STATE.pcOpenRow = id || null; STATE.pcEditLine = null; render(); if(id) pcFocusOpen(); };
+  document.querySelectorAll('[data-pc-open]').forEach(r=>{
+    r.addEventListener('click', ()=> pcSetOpen(r.dataset.pcOpen));
+    r.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); pcSetOpen(r.dataset.pcOpen); } });
+  });
+  document.querySelectorAll('[data-pc-done]').forEach(b=>b.addEventListener('click', ()=>{ const id = STATE.pcOpenRow; pcSetOpen(null); const r = id && document.querySelector('[data-pc-open="'+id+'"]'); if(r) try{ r.focus({preventScroll:true}); }catch(e){} }));
+  document.querySelectorAll('.pc-tr-open').forEach(box=>box.addEventListener('keydown', (e)=>{
+    if(e.key!=='Enter' || e.shiftKey || e.isComposing) return;
+    const t = e.target; if(!t || t.tagName!=='INPUT' || t.type==='search' || t.type==='checkbox') return;
+    e.preventDefault();
+    const fields = Array.from(box.querySelectorAll('input:not([type=search]):not([type=checkbox]):not([type=hidden]), select')).filter(x=>x.offsetParent!==null && !x.disabled);
+    const next = fields[fields.indexOf(t)+1];
+    if(next){ try{ next.focus(); }catch(_){} } else { const d = box.querySelector('[data-pc-done]'); if(d) d.click(); }
+  }));
   document.querySelectorAll('[data-pricing-action]').forEach(el=>{
     const eventName = (el.tagName==='SELECT') ? 'change' : ((el.tagName==='INPUT'||el.tagName==='TEXTAREA') ? 'input' : 'click');
     el.addEventListener(eventName, async ()=>{
@@ -14453,15 +14546,15 @@ Office@gsbconstructions.com`);
       }
       if(action!=='use-total' && action!=='pc-view') schedulePricingAutosave();
       // structural changes (add/remove rows, pick a different item) rebuild the page
-      if(action==='add-material-line'){ const nid = uid(); pb.materialLines.push({ id:nid, materialId:'', unitPrice:'', qty:'' }); render(); setTimeout(()=>openMatPicker(nid), 30); return; }
+      if(action==='add-material-line'){ const nid = uid(); pb.materialLines.push({ id:nid, materialId:'', unitPrice:'', qty:'' }); STATE.pcOpenRow = nid; render(); setTimeout(()=>openMatPicker(nid), 30); return; }
       if(action==='remove-material-line'){ pb.materialLines = pb.materialLines.filter(l=>l.id!==lineId); render(); return; }
       if(action==='set-material'){ const line=pb.materialLines.find(l=>l.id===lineId); if(line){ line.materialId = el.value; line.unitType = guessUnitType(DB.materials.find(x=>x.id===el.value)); applyRememberedPrice(line, STATE.pricingCalcOnsiteId); } STATE.pcEditLine = null; render(); return; }
-      if(action==='add-sub-line'){ pb.subLines.push({ id:uid(), vendorId:'', price:'' }); render(); return; }
+      if(action==='add-sub-line'){ const nid = uid(); pb.subLines.push({ id:nid, vendorId:'', price:'' }); STATE.pcOpenRow = nid; render(); return; }
       if(action==='remove-sub-line'){ pb.subLines = pb.subLines.filter(l=>l.id!==lineId); render(); return; }
       if(action==='set-sub-vendor'){ const line=pb.subLines.find(l=>l.id===lineId); if(line) line.vendorId = el.value; render(); return; }
-      if(action==='add-vendor-line'){ pb.vendorLines.push({ id:uid(), vendorId:'', price:'' }); render(); return; }
-      if(action==='add-rental-line'){ pb.rentalLines.push({ id:uid(), name:'', rateDay:'', rateWeek:'', rateMonth:'', pickup:'', unit:'month', count:'1', qty:'1' }); render(); return; }
-      if(action==='add-saved-rental'){ const m = DB.materials.find(x=>x.id===el.value); if(m) pb.rentalLines.push({ id:uid(), rid:m.id, name:m.name, rateDay:m.rateDay||'', rateWeek:m.rateWeek||'', rateMonth:m.rateMonth||'', pickup:m.pickup||'', unit: m.rateMonth ? 'month' : m.rateWeek ? 'week' : 'day', count:'1', qty:'1' }); render(); return; }
+      if(action==='add-vendor-line'){ const nid = uid(); pb.vendorLines.push({ id:nid, vendorId:'', price:'' }); STATE.pcOpenRow = nid; render(); return; }
+      if(action==='add-rental-line'){ const nid = uid(); STATE.pcOpenRow = nid; pb.rentalLines.push({ id:nid, name:'', rateDay:'', rateWeek:'', rateMonth:'', pickup:'', unit:'month', count:'1', qty:'1' }); render(); return; }
+      if(action==='add-saved-rental'){ const m = DB.materials.find(x=>x.id===el.value), nid = uid(); if(m){ STATE.pcOpenRow = nid; } if(m) pb.rentalLines.push({ id:nid, rid:m.id, name:m.name, rateDay:m.rateDay||'', rateWeek:m.rateWeek||'', rateMonth:m.rateMonth||'', pickup:m.pickup||'', unit: m.rateMonth ? 'month' : m.rateWeek ? 'week' : 'day', count:'1', qty:'1' }); render(); return; }
       if(action==='remove-rental-line'){ pb.rentalLines = pb.rentalLines.filter(l=>l.id!==lineId); render(); return; }
       if(action==='set-rental-unit'){ const l = pb.rentalLines.find(x=>x.id===lineId); if(l) l.unit = el.value; render(); return; }
       if(action==='save-rental-preset'){ const l = pb.rentalLines.find(x=>x.id===lineId); if(!l || !String(l.name||'').trim()) return;
@@ -14510,10 +14603,10 @@ Office@gsbconstructions.com`);
       if(action==='up-new'){ const nm = (document.getElementById('up-new-name')||{}).value||'', un = (document.getElementById('up-new-unit')||{}).value||'SF', pr = (document.getElementById('up-new-price')||{}).value||'';
         if(!nm.trim()){ alert('Type what it is first (for example: Remove tile floor).'); return; }
         const list = unitPriceList().map(x=>({...x})); list.push({ id:'up-'+uid(), name:nm.trim(), unit:un, price: pr ? String(upNum(pr)) : '' }); await saveUnitPriceList(list); STATE.pcUpOpen = true; render(); showToast('💾 Added to your saved prices: '+nm.trim()); return; }
-      if(action==='add-laborflat-line'){ pb.laborFlatLines.push({ id:uid(), name:'', price:'' }); render(); return; }
+      if(action==='add-laborflat-line'){ const nid = uid(); pb.laborFlatLines.push({ id:nid, name:'', price:'' }); STATE.pcOpenRow = nid; render(); return; }
       if(action==='remove-laborflat-line'){ pb.laborFlatLines = pb.laborFlatLines.filter(l=>l.id!==lineId); render(); return; }
       if(action==='pc-view'){ STATE.pcView = (el.dataset.view==='customer'||el.dataset.view==='link') ? el.dataset.view : 'edit'; render(); window.scrollTo(0,0); return; }
-      if(action==='add-finish-line'){ pb.finishLines.push({ id:uid(), name:'', price:'' }); render(); return; }
+      if(action==='add-finish-line'){ const nid = uid(); pb.finishLines.push({ id:nid, name:'', price:'' }); STATE.pcOpenRow = nid; render(); return; }
       if(action==='remove-finish-line'){ pb.finishLines = pb.finishLines.filter(l=>l.id!==lineId); render(); return; }
       if(action==='add-new-material'){ STATE.matPhoto = undefined; STATE.modal = { type:'new-material-form' }; render(); return; }
       if(action==='use-total'){
@@ -15428,7 +15521,7 @@ if('serviceWorker' in navigator){
 }
 </script>
 <div style="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:6;background:#2f6b3a;color:#fff;font:600 11px/1 Inter,sans-serif;padding:5px 10px;border-radius:999px;pointer-events:none;opacity:.92;">TEST COPY — nothing is saved or sent</div>
-<div id="app-version">v2026.12.17-j-TEST</div>
+<div id="app-version">v2026.12.18-a-TEST</div>
 <script>
 /* ================= QUICKBOOKS SYNC (owner only) =================
    Talks to the GSB QuickBooks bridge on Firebase. It never changes the app's own data:
